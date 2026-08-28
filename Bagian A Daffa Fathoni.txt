@@ -1,0 +1,46 @@
+Soal 1
+a) Jika size = 0, bagian int((total + int64(size) - 1) / int64(size)) jadi pembagian dengan nol. Di Go itu langsung memicu runtime panic, integer divide by zero. 
+Jika service ini berjalan di production, maka panic terjadi di goroutine yang sedang menangani request HTTP. Dan jika tidak ada fungsi recover di middleware, request yang memicunya langsung gagal. Bahkan bisa menjatuhkan proses kalua tidak ada penanganan sama sekali. Ini berbahaya karena penyebabnya sepele yaitu karena klien tidak mengirim parameter size atau misalnya size=0 untuk membuat error di production.
+b) total = 23 dan size = 10
+(23 + 10 -1 ) / 10 = 32 / 10 = 3
+Total pagesnya 3
+c) 
+func TotalPages(total int64, size int) int {
+	if total <= 0 {
+		return 0
+	}
+	if size <= 0 {
+		return 1
+	}
+	return int((total + int64(size) - 1) / int64(size))
+}
+
+Soal 2
+d) Masalahnya, FindByCode dan Store itu dua operasi terpisah yang tidak atomic. Kalau dua request dengan code yang sama datang nyaris bersamaan, ada kemungkinan keduanya menjalankan FindByCode di waktu yang berdekatan, sebelum salah satu tempat menyimpan datanya. Karena saat itu belum ada yang tersimpan, existing di kedua request sama sama nil, jadi keduanya lolos validasi dan sama sama lanjut ke Store. Hasilnya dua data dengan code sama tetap masuk ke database, meskipun urutan kodenya sendiri terlihat benar.
+
+e) Di level database, tambahkan unique constraint pada kolom code, jadi kalaupun ada dua request lolos validasi di aplikasi, insert yang kedua akan otomatis ditolak oleh database. 
+
+f) Saya akan pilih unique constraint di database. Alasannya, constraint ini berlaku langsung di database yang dipakai Bersama oleh semua pod, jadi otomatis konsisten tanpa perlu koordinasi tambahan antar instance.
+
+Soal 3
+func BuildTree(units []OrgUnit) []*OrgNode {
+	nodeByID := make(map[string]*OrgNode, len(units))
+	for _, u := range units {
+		nodeByID[u.ID] = &OrgNode{ID: u.ID, Name: u.Name, Children: []*OrgNode{}}
+	}
+	var roots []*OrgNode
+	for _, u :=  nodeByID[u.ID]{
+		node := nodeByID[u.ID]
+		if u.ParentID == nil {
+			roots = append(roots, node)
+			continue
+		}
+		parent, ok := nodeByID[*u.ParentID]
+		if !ok {
+			roots = append(roots, node)
+			continue
+		}
+		parent.Children = append(parent.Children, node)
+	}
+	returns roots
+}
